@@ -11,6 +11,21 @@ jobs:
           java-version: 21
       - name: Unzip project
         run: unzip -q *.zip -d project
+      - name: Fix startup crash
+        working-directory: project/app/src/main/java/com/example/data
+        run: |
+          sed -i 's/^abstract class PaperkitDatabase/@androidx.room.TypeConverters(KindConverter::class)\n&/' PaperkitDatabase.kt
+          cat >> PaperkitDatabase.kt <<'END'
+
+          class KindConverter {
+              @androidx.room.TypeConverter
+              fun toKind(v: String): FileKind = FileKind.fromKey(v)
+
+              @androidx.room.TypeConverter
+              fun fromKind(k: FileKind): String = k.key
+          }
+          END
+          grep -q '@androidx.room.TypeConverters' PaperkitDatabase.kt
       - name: Create test signing key
         working-directory: project
         run: >
